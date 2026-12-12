@@ -36,9 +36,9 @@ _EXTMATH_NAMES = [f.__name__ for f in _EXTMATH_HELPERS]
 def test_api_no_mutable_defaults(func):
     """No extmath helper has a mutable default argument."""
     for default in func.__defaults__ or ():
-        assert not isinstance(
-            default, (list, dict, np.ndarray)
-        ), f"{func.__name__} has a mutable default: {default!r}"
+        assert not isinstance(default, (list, dict, np.ndarray)), (
+            f"{func.__name__} has a mutable default: {default!r}"
+        )
 
 
 def test_api_cumproba_to_proba_default_repair():
