@@ -5,6 +5,7 @@ import inspect
 import numpy as np
 import pytest
 from numpy.testing import assert_allclose, assert_array_equal
+from scipy.optimize import isotonic_regression
 from sklearn._loss.tests.test_loss import numerical_derivative
 
 from skordinal.utils.extmath import (
@@ -35,9 +36,9 @@ _EXTMATH_NAMES = [f.__name__ for f in _EXTMATH_HELPERS]
 def test_api_no_mutable_defaults(func):
     """No extmath helper has a mutable default argument."""
     for default in func.__defaults__ or ():
-        assert not isinstance(default, (list, dict, np.ndarray)), (
-            f"{func.__name__} has a mutable default: {default!r}"
-        )
+        assert not isinstance(
+            default, (list, dict, np.ndarray)
+        ), f"{func.__name__} has a mutable default: {default!r}"
 
 
 def test_api_cumproba_to_proba_default_repair():
@@ -125,6 +126,38 @@ def test_repair_cumproba_mixed_batch_preserves_monotone_row():
     result = repair_cumproba(cumproba)
     assert_array_equal(result[0], cumproba[0])
     assert np.all(np.diff(result[1]) >= 0.0)
+
+
+@pytest.mark.parametrize("n_cols", [1, 2, 3, 5, 9, 20])
+def test_repair_cumproba_matches_isotonic_regression_row_by_row(n_cols):
+    rng = np.random.default_rng(n_cols)
+    raw = np.clip(
+        np.sort(rng.random((300, n_cols)), axis=1)
+        + 0.3 * rng.standard_normal((300, n_cols)),
+        0.0,
+        1.0,
+    )
+    expected = np.array([isotonic_regression(row, increasing=True).x for row in raw])
+    assert_allclose(repair_cumproba(raw), expected, rtol=0, atol=1e-12)
+
+
+def test_repair_cumproba_monotone_rows_are_bit_identical():
+    rng = np.random.default_rng(0)
+    raw = rng.random((200, 5))
+    raw[::2] = np.sort(raw[::2], axis=1)
+    result = repair_cumproba(raw)
+    assert_array_equal(result[::2], raw[::2])
+    assert (np.diff(result, axis=1) >= 0.0).all()
+
+
+def test_repair_cumproba_processes_rows_in_chunks(monkeypatch):
+    from skordinal.utils import extmath
+
+    rng = np.random.default_rng(0)
+    raw = rng.random((50, 4))
+    expected = repair_cumproba(raw)
+    monkeypatch.setattr(extmath, "_REPAIR_CHUNK_ELEMENTS", 3 * 16)
+    assert_array_equal(repair_cumproba(raw), expected)
 
 
 def test_repair_cumproba_idempotent():

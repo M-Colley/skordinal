@@ -1,7 +1,6 @@
 """Mathematical utilities shared across ordinal classifiers."""
 
 import numpy as np
-from sklearn.isotonic import isotonic_regression
 from sklearn.utils import check_array
 from sklearn.utils.extmath import softmax
 
@@ -48,6 +47,9 @@ def _check_cumproba(cumproba):
     return cumproba
 
 
+_REPAIR_CHUNK_ELEMENTS = 2**21
+
+
 def _isotonic_repair(cumproba, diffs):
     """Repair non-monotonic rows of an already validated cumproba matrix.
 
@@ -57,11 +59,36 @@ def _isotonic_repair(cumproba, diffs):
     repaired = cumproba.copy()
     # Refit only violating rows; isotonic regression leaves monotone
     # in-range rows unchanged
-    for i in np.flatnonzero((diffs < 0.0).any(axis=1)):
-        repaired[i] = isotonic_regression(
-            cumproba[i], y_min=0.0, y_max=1.0, increasing=True
-        )
+    rows = np.flatnonzero((diffs < 0.0).any(axis=1))
+    n_cols = cumproba.shape[1]
+    # Bound the (chunk, n_cols, n_cols) work array
+    chunk = max(1, _REPAIR_CHUNK_ELEMENTS // n_cols**2)
+    for start in range(0, rows.size, chunk):
+        idx = rows[start : start + chunk]
+        repaired[idx] = _isotonic_min_max(cumproba[idx])
     return repaired
+
+
+def _isotonic_min_max(values):
+    """Fit non-decreasing least squares to each row, clipped to ``[0, 1]``.
+
+    Evaluates the min-max formula ``fit[i] = max_{j<=i} min_{k>=i}
+    mean(values[j..k])`` (Barlow, Bartholomew, Bremner and Brunk, 1972,
+    Statistical Inference under Order Restrictions, chapter 1) with cumulative sums for all rows at once. Clipping
+    the unconstrained fit gives the fit bounded to ``[0, 1]``.
+    """
+    n_cols = values.shape[1]
+    csum = np.zeros((values.shape[0], n_cols + 1))
+    np.cumsum(values, axis=1, out=csum[:, 1:])
+    start = np.arange(n_cols)[:, None]
+    stop = np.arange(n_cols)[None, :]
+    # means[r, j, k] is the mean of values[r, j..k] and is used for j <= k
+    sizes = np.maximum(stop - start + 1, 1)
+    means = (csum[:, None, 1:] - csum[:, :-1, None]) / sizes
+    fit = np.empty_like(values)
+    for i in range(n_cols):
+        fit[:, i] = means[:, : i + 1, i:].min(axis=2).max(axis=1)
+    return np.clip(fit, 0.0, 1.0)
 
 
 def repair_cumproba(cumproba):
