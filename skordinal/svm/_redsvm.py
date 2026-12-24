@@ -77,6 +77,11 @@ class REDSVM(ClassifierMixin, BaseEstimator):
     model_ : object
         Fitted estimator.
 
+    Notes
+    -----
+    At most 127 classes are supported: LIBSVM stores the class of each sample in a
+    signed 8-bit integer. :class:`SVOR` does not have this limit.
+
     References
     ----------
     .. [1] H.-T. Lin and L. Li, "Reduction from cost-sensitive ordinal ranking to
@@ -160,11 +165,17 @@ class REDSVM(ClassifierMixin, BaseEstimator):
         Raises
         ------
         ValueError
-            If parameters are invalid or data has wrong format.
+            If parameters are invalid, data has wrong format or ``y`` has more than
+            127 classes.
 
         """
         X, y = validate_data(self, X, y, dtype=np.float64)
         self.classes_, y_encoded = check_ordinal_targets(y)
+        # LIBSVM stores the 1-indexed class in a signed char (RNK_Q in svm.cpp)
+        if len(self.classes_) > 127:
+            raise ValueError(
+                f"REDSVM supports at most 127 classes; got {len(self.classes_)}."
+            )
 
         # Resolve gamma to a scalar before passing it to the C++ backend
         n_features = X.shape[1]

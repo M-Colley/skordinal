@@ -254,3 +254,15 @@ def test_redsvm_projection_well_formed(kernel):
         axis=1
     )
     npt.assert_array_equal(clf.predict(X_test), clf.classes_[n_reached])
+
+
+def test_redsvm_at_most_127_classes():
+    """REDSVM fits 127 classes and rejects more, which LIBSVM cannot store."""
+    y = np.arange(3 * 128) % 128
+    X = y[:, None] / 10
+
+    clf = REDSVM(C=10).fit(X[y < 127], y[y < 127])
+    assert clf.score(X[y < 127], y[y < 127]) > 0.9
+
+    with pytest.raises(ValueError, match="at most 127 classes; got 128"):
+        REDSVM().fit(X, y)
