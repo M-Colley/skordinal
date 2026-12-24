@@ -19,7 +19,7 @@ from skordinal.utils.extmath import (
     repair_cumproba,
 )
 from skordinal.utils.optimize import _check_optimize_result
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 # Saturation bounds for the complementary-log-log link: exp(-exp(30))
 # underflows to 0 on float64, and exp(-exp(-500)) is indistinguishable from
@@ -216,9 +216,8 @@ class POM(ClassifierMixin, BaseEstimator):
         ValueError
             If ``y`` contains fewer than 2 unique classes.
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_enc = check_ordinal_targets(y)
-        sample_weight = compute_sample_weight(self.class_weight, y)
+        X, self.classes_, y_enc = _validate_ordinal_data(self, X, y, dtype=np.float64)
+        sample_weight = compute_sample_weight(self.class_weight, self.classes_[y_enc])
 
         n_samples, n_features = X.shape
         n_classes = len(self.classes_)

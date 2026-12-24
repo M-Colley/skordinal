@@ -16,7 +16,7 @@ from sklearn.svm import SVR
 from sklearn.utils._param_validation import HasMethods
 from sklearn.utils.validation import check_is_fitted, validate_data
 
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class RegressionClassifier(MetaEstimatorMixin, ClassifierMixin, BaseEstimator):
@@ -99,11 +99,9 @@ class RegressionClassifier(MetaEstimatorMixin, ClassifierMixin, BaseEstimator):
             If the resolved base estimator is not a regressor.
 
         """
-        X, y = validate_data(
+        X, self.classes_, y_enc = _validate_ordinal_data(
             self, X, y, accept_sparse=False, ensure_2d=True, dtype=None
         )
-
-        self.classes_, y_enc = check_ordinal_targets(y)
 
         base = self.estimator if self.estimator is not None else SVR()
 

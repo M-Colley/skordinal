@@ -20,7 +20,7 @@ from skordinal.utils.extmath import (
     repair_cumproba,
 )
 from skordinal.utils.optimize import _check_optimize_result
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 # Per-class probability floor used in the objective
 _PROBA_FLOOR = 1e-15
@@ -158,8 +158,9 @@ class NNPOM(ClassifierMixin, BaseEstimator):
             If parameters are invalid or data has wrong format.
 
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_encoded = check_ordinal_targets(y)
+        X, self.classes_, y_encoded = _validate_ordinal_data(
+            self, X, y, dtype=np.float64
+        )
         rng = check_random_state(self.random_state)
 
         # Aux variables

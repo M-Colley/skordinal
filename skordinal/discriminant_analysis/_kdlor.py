@@ -14,7 +14,7 @@ from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.utils.extmath import cumproba_to_proba, repair_cumproba
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 # Largest KKT residual tolerated before warning on non-convergence
 _KDLOR_KKT_TOLERANCE = 1e-3
@@ -216,8 +216,7 @@ class KDLOR(ClassifierMixin, BaseEstimator):
             singular even after the ridge regularisation (in which case
             increasing ``u`` is recommended).
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_enc = check_ordinal_targets(y)
+        X, self.classes_, y_enc = _validate_ordinal_data(self, X, y, dtype=np.float64)
 
         n_samples, n_features = X.shape
         n_classes = len(self.classes_)

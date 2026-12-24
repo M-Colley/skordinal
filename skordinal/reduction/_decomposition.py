@@ -17,7 +17,7 @@ from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.preprocessing import build_coding_matrix
 from skordinal.utils.extmath import _losses_to_proba, cumproba_to_proba
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class OrdinalDecompositionClassifier(
@@ -146,11 +146,9 @@ class OrdinalDecompositionClassifier(
             If parameters are invalid or data has wrong format.
 
         """
-        X, y = validate_data(
+        X, self.classes_, y_encoded = _validate_ordinal_data(
             self, X, y, accept_sparse=False, ensure_2d=True, dtype=None
         )
-
-        self.classes_, y_encoded = check_ordinal_targets(y)
 
         decomposition = self.decomposition
         decision = self.decision_method

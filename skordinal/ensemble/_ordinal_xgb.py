@@ -13,7 +13,7 @@ from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.utils.extmath import cumproba_to_proba, repair_cumproba
 from skordinal.utils.optimize import _check_optimize_result
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class OrdinalXGBClassifier(ClassifierMixin, BaseEstimator):
@@ -383,11 +383,10 @@ default="gain"
             ) from exc
 
         # Validate the data, encode the labels and weight each sample by its class
-        X, y = validate_data(
+        X, self.classes_, y_enc = _validate_ordinal_data(
             self, X, y, dtype=np.float64, ensure_all_finite="allow-nan"
         )
-        self.classes_, y_enc = check_ordinal_targets(y)
-        sample_weight = compute_sample_weight(self.class_weight, y)
+        sample_weight = compute_sample_weight(self.class_weight, self.classes_[y_enc])
 
         # Start the thresholds at the logits of the cumulative class frequencies
         n_classes = len(self.classes_)

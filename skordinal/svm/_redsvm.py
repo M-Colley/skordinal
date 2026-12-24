@@ -10,7 +10,7 @@ from sklearn.base import BaseEstimator, ClassifierMixin, _fit_context
 from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 from . import _libsvmrank as svm  # type: ignore[attr-defined]
 
@@ -163,8 +163,9 @@ class REDSVM(ClassifierMixin, BaseEstimator):
             If parameters are invalid or data has wrong format.
 
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_encoded = check_ordinal_targets(y)
+        X, self.classes_, y_encoded = _validate_ordinal_data(
+            self, X, y, dtype=np.float64
+        )
 
         # Resolve gamma to a scalar before passing it to the C++ backend
         n_features = X.shape[1]

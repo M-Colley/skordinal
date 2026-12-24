@@ -2,8 +2,10 @@
 
 from importlib import import_module
 
+import numpy as np
+import pandas as pd
 import pytest
-from sklearn.base import BaseEstimator
+from sklearn.base import BaseEstimator, clone
 from sklearn.linear_model import LogisticRegression
 from sklearn.svm import SVR
 from sklearn.utils.estimator_checks import parametrize_with_checks
@@ -154,3 +156,37 @@ def test_estimators(estimator, check):
     if type(estimator) in ENGINES:
         pytest.importorskip(ENGINES[type(estimator)])
     check(estimator)
+
+
+@pytest.mark.filterwarnings("ignore::sklearn.exceptions.ConvergenceWarning")
+@pytest.mark.parametrize(
+    "labels, unused",
+    [(["low", "medium", "high"], "none"), ([1, 3, 2], 4)],
+    ids=["text", "numeric"],
+)
+@pytest.mark.parametrize("estimator", ESTIMATORS)
+def test_ordered_categorical_target(estimator, labels, unused):
+    """Each classifier takes the order of an ordered Categorical and gives labels."""
+    if type(estimator) in ENGINES:
+        pytest.importorskip(ENGINES[type(estimator)])
+    estimator = clone(estimator)
+    if "class_weight" in estimator.get_params(deep=False):
+        estimator.set_params(class_weight="balanced")
+
+    X = np.arange(30).reshape(-1, 1) / 10
+    positions = np.repeat([0, 1, 2], 10)
+    y = pd.Categorical(
+        np.asarray(labels)[positions],
+        categories=[labels[0], unused, *labels[1:]],
+        ordered=True,
+    )
+    expected = np.asarray(labels)[clone(estimator).fit(X, positions).predict(X)]
+
+    for target in (y, pd.Series(y, index=range(100, 130))):
+        clf = clone(estimator).fit(X, target)
+        assert clf.classes_.tolist() == labels
+        np.testing.assert_array_equal(clf.predict(X), expected)
+
+    y[0] = np.nan
+    with pytest.raises(ValueError, match="NaN"):
+        clone(estimator).fit(X, y)

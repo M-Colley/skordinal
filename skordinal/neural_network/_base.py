@@ -11,7 +11,7 @@ from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.utils.optimize import _check_optimize_result
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class MLPBaseClassifier(ClassifierMixin, BaseEstimator, ABC):
@@ -139,9 +139,7 @@ class MLPBaseClassifier(ClassifierMixin, BaseEstimator, ABC):
         self : object
             Returns a fitted instance of self.
         """
-        X, y = validate_data(self, X=X, y=y, reset=True)
-
-        self.classes_, y_encoded = check_ordinal_targets(y)
+        X, self.classes_, y_encoded = _validate_ordinal_data(self, X, y)
 
         self.n_classes_ = len(self.classes_)
         self.n_features_in_ = X.shape[1]
@@ -152,7 +150,9 @@ class MLPBaseClassifier(ClassifierMixin, BaseEstimator, ABC):
 
         sample_weight = np.ones(n_samples)
         if self.class_weight is not None:
-            sw = compute_sample_weight(class_weight=self.class_weight, y=y)
+            sw = compute_sample_weight(
+                class_weight=self.class_weight, y=self.classes_[y_encoded]
+            )
             sample_weight *= sw
 
         rng = check_random_state(self.random_state)

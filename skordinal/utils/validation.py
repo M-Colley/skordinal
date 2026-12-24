@@ -10,7 +10,12 @@ import pandas as pd
 from numpy.typing import ArrayLike, DTypeLike, NDArray
 from sklearn.utils import check_array
 from sklearn.utils.multiclass import check_classification_targets
-from sklearn.utils.validation import check_non_negative, column_or_1d
+from sklearn.utils.validation import (
+    check_consistent_length,
+    check_non_negative,
+    column_or_1d,
+    validate_data,
+)
 
 
 def _is_numeric(labels: NDArray) -> bool:
@@ -174,6 +179,21 @@ def check_ordinal_targets(
             "The number of classes has to be greater than one; got 1 class"
         )
     return classes, y_encoded.astype(np.intp, copy=False)
+
+
+def _validate_ordinal_data(
+    estimator: Any, X: ArrayLike, y: ArrayLike, **check_params: Any
+) -> tuple[Any, NDArray, NDArray[np.intp]]:
+    """Validate the training data of a classifier and encode its ordinal target.
+
+    ``X`` is validated alone, with ``check_params``, because ``validate_data``
+    would turn an ordered ``pandas.Categorical`` ``y`` into a plain array and
+    lose its order. Returns ``X``, the classes and the position of each label.
+    """
+    X = validate_data(estimator, X, **check_params)
+    classes, y_encoded = check_ordinal_targets(y)
+    check_consistent_length(X, y_encoded)
+    return X, classes, y_encoded
 
 
 def _check_sample_weight(

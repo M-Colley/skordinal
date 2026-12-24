@@ -20,7 +20,7 @@ from sklearn.utils.metaestimators import available_if
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.utils.extmath import normalize_proba_rows
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 def _ordinal_weights(p: int, y_enc: np.ndarray) -> np.ndarray:
@@ -133,11 +133,9 @@ class CostSensitiveClassifier(MetaEstimatorMixin, ClassifierMixin, BaseEstimator
             ``fit`` method does not accept ``sample_weight``.
 
         """
-        X, y = validate_data(
+        X, self.classes_, y_enc = _validate_ordinal_data(
             self, X, y, accept_sparse=False, ensure_2d=True, dtype=None
         )
-
-        self.classes_, y_enc = check_ordinal_targets(y)
         K = self.classes_.size
 
         base = _resolve_estimator(self.estimator)

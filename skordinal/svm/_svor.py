@@ -12,7 +12,7 @@ from sklearn.exceptions import ConvergenceWarning
 from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 from . import _libsvor as svor  # type: ignore[attr-defined]
 
@@ -148,8 +148,9 @@ class SVOR(ClassifierMixin, BaseEstimator):
         ValueError
             If parameters are invalid or data has wrong format.
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_encoded = check_ordinal_targets(y)
+        X, self.classes_, y_encoded = _validate_ordinal_data(
+            self, X, y, dtype=np.float64
+        )
 
         # Map the kernel and the constraints to the C core's enum codes
         kernel_type = {"rbf": 0, "poly": 1, "linear": 2}[self.kernel]

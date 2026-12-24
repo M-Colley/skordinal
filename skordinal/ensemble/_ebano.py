@@ -21,10 +21,10 @@ from sklearn.model_selection import BaseCrossValidator, check_cv, cross_val_pred
 from sklearn.utils import Bunch, check_random_state, get_tags
 from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.metaestimators import _BaseComposition
-from sklearn.utils.validation import _num_samples, check_is_fitted, column_or_1d
+from sklearn.utils.validation import _num_samples, check_is_fitted
 
 from skordinal.metrics import get_ordinal_scorer, get_ordinal_scorer_names
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _is_numeric, check_ordinal_targets
 
 
 class _ProbabilityClassifier(ClassifierMixin, BaseEstimator):
@@ -67,7 +67,9 @@ class EBANO(ClassifierMixin, _BaseComposition):
         ``estimators`` are already fitted and chooses the weights on ``X``.
     scoring : str or callable, default="neg_average_mean_absolute_error"
         Scorer used to select the weights. Scorers
-        registered by :mod:`skordinal.metrics` are also supported.
+        registered by :mod:`skordinal.metrics` are also supported. If the class
+        labels are not numbers that increase in ordinal order, the scorer gets
+        the class positions instead.
     n_jobs : int or None, default=None
         Number of jobs to run in parallel when computing cross-validated
         probabilities.
@@ -79,7 +81,7 @@ class EBANO(ClassifierMixin, _BaseComposition):
     Attributes
     ----------
     classes_ : ndarray of shape (n_classes,)
-        The sorted class labels observed during fitting.
+        The class labels observed during fitting, in ordinal order.
     estimators_ : list of fitted estimators
         The elements of the ``estimators`` parameter, having been fitted on the
         training data. If an estimator has been set to ``"drop"``, it will not
@@ -243,9 +245,12 @@ class EBANO(ClassifierMixin, _BaseComposition):
     @_fit_context(prefer_skip_nested_validation=False)
     def fit(self, X: ArrayLike, y: ArrayLike) -> EBANO:
         """Fit the ensemble and select its probability-blending weights."""
-        y = column_or_1d(y, warn=True)
         self.classes_, y_encoded = check_ordinal_targets(y)
-        y_scoring = self.classes_[y_encoded]
+        # Metrics order labels by value, so score on positions if that order differs
+        classes = self.classes_
+        if not (_is_numeric(classes) and np.all(classes[:-1] < classes[1:])):
+            classes = np.arange(len(classes))
+        y_scoring = classes[y_encoded]
         active = self._validate_estimators()
         n_samples, n_classes = _num_samples(X), len(self.classes_)
 
@@ -293,7 +298,7 @@ class EBANO(ClassifierMixin, _BaseComposition):
             weights /= weights.sum()
             combined = np.tensordot(weights, stacked, axes=1)
             score = float(
-                scorer(_ProbabilityClassifier(self.classes_, combined), X, y_scoring)
+                scorer(_ProbabilityClassifier(classes, combined), X, y_scoring)
             )
             if not np.isfinite(score):
                 raise ValueError(

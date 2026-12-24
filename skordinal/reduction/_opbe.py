@@ -22,7 +22,7 @@ from sklearn.utils.extmath import softmax
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.svm import SVOR
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class OPBE(MetaEstimatorMixin, ClassifierMixin, BaseEstimator):
@@ -164,10 +164,9 @@ class OPBE(MetaEstimatorMixin, ClassifierMixin, BaseEstimator):
         self : object
             Fitted estimator.
         """
-        X, y = validate_data(
+        X, self.classes_, y_enc = _validate_ordinal_data(
             self, X, y, accept_sparse=True, dtype=None, ensure_all_finite=False
         )
-        self.classes_, y_enc = check_ordinal_targets(y)
         n_classes = len(self.classes_)
         estimator = self._get_estimator()
 

@@ -10,7 +10,7 @@ from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
 from skordinal.utils.extmath import _losses_to_proba, proba_to_cumproba
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 
 class ELMOP(ClassifierMixin, BaseEstimator):
@@ -155,8 +155,7 @@ class ELMOP(ClassifierMixin, BaseEstimator):
         ValueError
             If ``y`` contains fewer than 2 unique classes.
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_enc = check_ordinal_targets(y)
+        X, self.classes_, y_enc = _validate_ordinal_data(self, X, y, dtype=np.float64)
         rng = check_random_state(self.random_state)
 
         d = X.shape[1]

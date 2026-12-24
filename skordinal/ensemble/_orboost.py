@@ -7,7 +7,7 @@ from sklearn.base import BaseEstimator, ClassifierMixin, _fit_context
 from sklearn.utils._param_validation import Interval, StrOptions
 from sklearn.utils.validation import check_is_fitted, validate_data
 
-from skordinal.utils.validation import check_ordinal_targets
+from skordinal.utils.validation import _validate_ordinal_data
 
 from . import _orensemble as _orensemble_lib  # type: ignore[attr-defined]
 
@@ -161,8 +161,7 @@ class ORBoost(ClassifierMixin, BaseEstimator):
         ValueError
             If ``y`` contains fewer than 2 unique classes.
         """
-        X, y = validate_data(self, X, y, dtype=np.float64)
-        self.classes_, y_enc = check_ordinal_targets(y)
+        X, self.classes_, y_enc = _validate_ordinal_data(self, X, y, dtype=np.float64)
         K = len(self.classes_)
 
         bag_code = _BAG_CODES[(self.loss_form, bool(self.weight_reg))]
